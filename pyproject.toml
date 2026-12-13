@@ -1,0 +1,40 @@
+[project]
+name = "creditdesk"
+version = "0.1.0"
+description = "Internal staff tool for credit repair teams: evidence-based credit report review, factual complaint preparation for manual CFPB submission, deadline tracking and client communication."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "juman101" }]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.20.0",
+    "cryptography>=51.0.1",
+    "fastapi>=0.168.0",
+    "httpx>=0.29.0",
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.4",
+    "pypdf>=7.3.1",
+    "python-multipart>=0.0.34",
+    "pyyaml>=6.0.4",
+    "reportlab>=5.1.3",
+    "sqlalchemy>=2",
+    "uvicorn>=0.56.0",
+]
+
+[project.scripts]
+creditdesk = "creditdesk.__main__:main"
+
+[project.entry-points."tooldesk.plugins"]
+creditdesk = "creditdesk.plugin:PLUGIN"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

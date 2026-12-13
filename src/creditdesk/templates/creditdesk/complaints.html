@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% import "creditdesk/_macros.html" as ui with context %}
+{% block title %}Complaints{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head"><div><h1>Complaints</h1><div class="muted">Prepared here, submitted by staff by hand on the CFPB portal, tracked here.</div></div></div>
+<div class="card">
+{% if rows %}
+<table class="table"><thead><tr><th>Client</th><th>Company</th><th>Status</th><th>CFPB ID</th><th>Submitted</th><th>Response due</th></tr></thead><tbody>
+{% for c in rows %}<tr>
+<td><a href="{{ ctx.base_url }}/complaints/{{ c.id }}">{{ clients[c.client_id].full_name }}</a></td><td>{{ c.company }}</td><td>{{ ui.complaint_badge(c.status) }}</td>
+<td>{{ c.cfpb_complaint_id or "—" }}</td><td>{{ c.submitted_on or "—" }}</td>
+<td>{{ c.response_due or "—" }}{% if c.status == "submitted" and c.response_due and c.response_due < today %} <span class="badge badge-bad">overdue</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<div class="empty">No complaints yet.</div>{% endif %}
+</div>
+{% endblock %}

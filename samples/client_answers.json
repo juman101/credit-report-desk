@@ -1,0 +1,22 @@
+{
+  "client1": {
+    "personal_info|Name: Avery Quillfeather": "recognized",
+    "personal_info|Address: 14 Lantern Way, Brookfield, ZZ 00011": "recognized",
+    "personal_info|Address: 88 Unknown Road, Nowhere, ZZ 00099": "not_mine",
+    "personal_info|Employer: Sample Logistics Co": "recognized",
+    "inquiry|Sunline Mortgage|2026-02-11|Experian": "not_mine",
+    "inquiry|Copperleaf Retail Card|2025-01-05|TransUnion": "recognized"
+  },
+  "client2": {
+    "personal_info|Name: Corin Maplestone": "recognized",
+    "personal_info|Address: 301 Quarry Street, Eastvale, ZZ 00022": "recognized",
+    "inquiry|Redwater Card Services|2025-06-03|Equifax": "recognized",
+    "inquiry|Quickfin Lending|2026-07-19|TransUnion": "not_mine"
+  },
+  "client3": {
+    "personal_info|Name: Dessa Ironvale": "recognized",
+    "personal_info|Also Known As: D. Ironvale": "recognized",
+    "personal_info|Address: 7 Saltmarsh Court, Westhaven, ZZ 00033": "recognized",
+    "inquiry|Fernbrook Credit Union|2026-04-22|Equifax": "recognized"
+  }
+}

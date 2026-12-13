@@ -1,0 +1,94 @@
+{
+  "report_date": "2026-11-30",
+  "clients": {
+    "client1": {
+      "name": "Avery Quillfeather",
+      "report_id": "SYN-2026-0001",
+      "expected_flags": [
+        {
+          "rule_id": "personal_info_disputed",
+          "item": "personal_info|TransUnion|Address: 88 Unknown Road, Nowhere, ZZ 00099||1"
+        },
+        {
+          "rule_id": "closed_balance_over_limit",
+          "item": "tradeline|Equifax|Northwind Bank Card|4821|1"
+        },
+        {
+          "rule_id": "cross_bureau_status_conflict",
+          "item": "tradeline|TransUnion|Bluepine Auto Finance|7710|1"
+        },
+        {
+          "rule_id": "obsolete_negative",
+          "item": "tradeline|Experian|Harbor Medical Collections|3302|1"
+        },
+        {
+          "rule_id": "duplicate_tradeline",
+          "item": "tradeline|TransUnion|Copperleaf Retail Card|5590|2"
+        },
+        {
+          "rule_id": "unrecognized_inquiry",
+          "item": "inquiry|Experian|Sunline Mortgage|2026-02-11|1"
+        }
+      ],
+      "accurate_negative_decoys": [
+        "tradeline|TransUnion|Copperleaf Retail Card|5590|1",
+        "inquiry|TransUnion|Copperleaf Retail Card|2025-01-05|1"
+      ]
+    },
+    "client2": {
+      "name": "Corin Maplestone",
+      "report_id": "SYN-2026-0002",
+      "expected_flags": [
+        {
+          "rule_id": "double_balance_after_transfer",
+          "item": "tradeline|Experian|Granite Personal Loans|6634|1"
+        },
+        {
+          "rule_id": "missing_required_dates",
+          "item": "tradeline|TransUnion|Orchard Telecom|1177|1"
+        },
+        {
+          "rule_id": "paid_status_with_balance",
+          "item": "tradeline|Equifax|Summit Student Lending|4400|1"
+        },
+        {
+          "rule_id": "unrecognized_inquiry",
+          "item": "inquiry|TransUnion|Quickfin Lending|2026-07-19|1"
+        }
+      ],
+      "accurate_negative_decoys": [
+        "tradeline|Equifax|Redwater Card Services|9012|1",
+        "tradeline|Experian|Lakeside Recovery Agency|8821|1",
+        "public_record|Equifax|Bankruptcy Chapter 7|BK-18-00412|1",
+        "inquiry|Equifax|Redwater Card Services|2025-06-03|1"
+      ]
+    },
+    "client3": {
+      "name": "Dessa Ironvale",
+      "report_id": "SYN-2026-0003",
+      "expected_flags": [
+        {
+          "rule_id": "obsolete_negative",
+          "item": "tradeline|Experian|Pinecrest Collections|7788|1"
+        },
+        {
+          "rule_id": "missing_required_dates",
+          "item": "tradeline|Equifax|Vista Card Company|3390|1"
+        },
+        {
+          "rule_id": "obsolete_public_record",
+          "item": "public_record|TransUnion|Civil Judgment|CV-16-02291|1"
+        },
+        {
+          "rule_id": "obsolete_public_record",
+          "item": "public_record|Experian|Bankruptcy Chapter 13|BK-14-00977|1"
+        }
+      ],
+      "accurate_negative_decoys": [
+        "tradeline|Equifax|Cobalt Auto Credit|5521|1",
+        "tradeline|TransUnion|Cobalt Auto Credit|5521|1",
+        "inquiry|Equifax|Fernbrook Credit Union|2026-04-22|1"
+      ]
+    }
+  }
+}

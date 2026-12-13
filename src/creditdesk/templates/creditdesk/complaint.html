@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% import "creditdesk/_macros.html" as ui with context %}
+{% block title %}Complaint{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head">
+  <div><h1>Complaint: {{ comp.company }}</h1><div class="muted"><a href="{{ ctx.base_url }}/clients/{{ c.id }}?tab=complaints">{{ c.full_name }}</a> · {{ ui.complaint_badge(comp.status) }}</div></div>
+  {% if tool_role != "readonly" %}<a class="btn btn-primary" href="{{ ctx.base_url }}/complaints/{{ comp.id }}/package.zip">Download package (ZIP)</a>{% endif %}
+</div>
+<div class="alert">This tool does not submit anything. A staff member submits the package by hand on the CFPB portal (completing any identity or CAPTCHA checks themselves), then records the complaint ID below.</div>
+<div class="grid-3">
+  <div class="kpi"><div class="kpi-value">{{ comp.cfpb_complaint_id or "—" }}</div><div class="kpi-label">CFPB complaint ID</div></div>
+  <div class="kpi"><div class="kpi-value">{{ comp.response_due or "—" }}</div><div class="kpi-label">Company response due (15 days){% if comp.status == "submitted" and comp.response_due and comp.response_due < today %} · <span class="badge badge-bad">overdue</span>{% endif %}</div></div>
+  <div class="kpi"><div class="kpi-value">{{ comp.final_response_due or "—" }}</div><div class="kpi-label">Final response due (60 days)</div></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h2>Items</h2>
+  <table class="table"><thead><tr><th>Item</th><th>Approved narrative</th><th>Outcome</th></tr></thead><tbody>
+  {% for ci, f, n in rows %}<tr>
+    <td><a href="{{ ctx.base_url }}/flags/{{ f.id }}">{{ f.title }}</a></td>
+    <td class="muted">{{ n.text[:220] }}{% if n.text|length > 220 %}…{% endif %}<br>{% if n.status == "approved" %}<span class="badge badge-ok">approved by {{ n.approved_by }}</span>{% else %}<span class="badge badge-warn">edited, needs approval</span>{% endif %}</td>
+    <td>{% if tool_role != "readonly" %}<form method="post" action="{{ ctx.base_url }}/complaint-items/{{ ci.id }}/outcome" class="row">{{ csrf_input() if csrf_input is defined else "" }}
+      <select name="outcome">{% for o in outcomes %}<option value="{{ o }}" {{ 'selected' if ci.outcome == o }}>{{ o.replace('_', ' ') }}</option>{% endfor %}</select><button class="btn btn-sm">Save</button></form>{% else %}{{ ci.outcome }}{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody></table>
+</div>
+{% if tool_role != "readonly" %}
+<div class="grid-2">
+  <div class="card">
+    <h2>Record submission</h2>
+    <form method="post" action="{{ ctx.base_url }}/complaints/{{ comp.id }}/submission">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="form-row"><label>CFPB complaint ID (from the portal)</label><input name="cfpb_id" value="{{ comp.cfpb_complaint_id }}"></div>
+      <div class="form-row"><label>Submitted on</label><input type="date" name="submitted_on" value="{{ comp.submitted_on or today }}"></div>
+      <button class="btn btn-primary">Save submission</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Company response</h2>
+    <form method="post" action="{{ ctx.base_url }}/complaints/{{ comp.id }}/response">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="form-row"><label>Response text (copy from the portal)</label><textarea name="text">{{ comp.company_response }}</textarea></div>
+      <div class="form-row"><label>Received on</label><input type="date" name="received_on" value="{{ comp.response_received_on or today }}"></div>
+      <button class="btn">Save response</button>
+    </form>
+    {% if comp.status != "closed" %}
+    <form method="post" action="{{ ctx.base_url }}/complaints/{{ comp.id }}/close" style="margin-top:10px">{{ csrf_input() if csrf_input is defined else "" }}<button class="btn btn-sm">Close complaint</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

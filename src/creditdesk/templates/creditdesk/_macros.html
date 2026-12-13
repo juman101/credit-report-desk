@@ -1,0 +1,18 @@
+{% macro flag_badge(status) -%}
+{% if status == "open" %}<span class="badge badge-warn">to review</span>
+{%- elif status == "confirmed" %}<span class="badge badge-bad">confirmed for dispute</span>
+{%- elif status == "dismissed" %}<span class="badge badge-muted">dismissed (accurate)</span>
+{%- else %}<span class="badge">{{ status }}</span>{% endif %}
+{%- endmacro %}
+{% macro cat_badge(cat) -%}
+<span class="badge {% if cat == 'outdated' %}badge-warn{% elif cat == 'duplicate' %}badge-muted{% elif cat == 'incomplete' %}badge-muted{% else %}badge-bad{% endif %}">{{ cat }}</span>
+{%- endmacro %}
+{% macro complaint_badge(status) -%}
+{% set m = {"draft": "badge-muted", "package_ready": "badge-warn", "submitted": "badge-warn", "responded": "badge-ok", "closed": "badge-ok"} %}
+<span class="badge {{ m.get(status, '') }}">{{ status.replace('_', ' ') }}</span>
+{%- endmacro %}
+{% macro msg_badge(status) -%}
+{% set m = {"pending_approval": "badge-warn", "sent": "badge-ok", "logged": "badge-muted", "failed": "badge-bad", "discarded": "badge-muted", "received": "badge-ok"} %}
+<span class="badge {{ m.get(status, '') }}">{{ "logged (no provider)" if status == "logged" else status.replace('_', ' ') }}</span>
+{%- endmacro %}
+{% macro csrf() -%}{{ csrf_input() if csrf_input is defined else "" }}{%- endmacro %}

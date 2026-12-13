@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head"><div><h1>Admin</h1><div class="muted">Error alerts, audit log, tool roles and review rules.</div></div>
+<form method="post" action="{{ ctx.base_url }}/admin/run-checks">{{ csrf_input() if csrf_input is defined else "" }}<button class="btn btn-sm">Run deadline checks now</button></form></div>
+<div class="grid-3">
+  <div class="kpi"><div class="kpi-value">{{ "On" if key_ok else "Missing" }}</div><div class="kpi-label">Document encryption key</div></div>
+  <div class="kpi"><div class="kpi-value">{{ "Connected" if provider else "Not set" }}</div><div class="kpi-label">GoHighLevel messaging</div></div>
+  <div class="kpi"><div class="kpi-value">{{ "AI draft" if llm_on else "Rule-based" }}</div><div class="kpi-label">Narrative drafting · bot auto-reply {{ auto_reply }}</div></div>
+</div>
+{% if not key_ok %}<div class="alert alert-warn" style="margin-top:14px">No valid <code>storage_key</code> is configured: uploads are refused until an admin sets one in the app settings.</div>{% endif %}
+<div class="card" style="margin-top:14px">
+  <h2>Error alerts</h2>
+  {% if errors %}<table class="table"><thead><tr><th>When</th><th>Source</th><th>Message</th><th></th></tr></thead><tbody>
+  {% for e in errors %}<tr><td>{{ e.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td><span class="badge {{ 'badge-muted' if e.resolved else ('badge-warn' if e.level == 'warn' else 'badge-bad') }}">{{ e.source }}</span></td><td>{{ e.message }}</td>
+  <td>{% if not e.resolved %}<form method="post" action="{{ ctx.base_url }}/admin/errors/{{ e.id }}/resolve">{{ csrf_input() if csrf_input is defined else "" }}<button class="btn btn-sm">Resolve</button></form>{% else %}<span class="muted">resolved</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty">No alerts.</div>{% endif %}
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Tool roles</h2>
+    <p class="muted">Default: platform owner/admin → admin, member → specialist, viewer → readonly. Overrides:</p>
+    {% if members %}<table class="table"><tbody>{% for m in members %}<tr><td>{{ m.email or m.user_id }}</td><td><span class="badge">{{ m.role }}</span></td></tr>{% endfor %}</tbody></table>{% endif %}
+    <form method="post" action="{{ ctx.base_url }}/admin/members">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="form-row"><label>User id</label><input name="user_id" required></div>
+      <div class="form-row"><label>Email (display)</label><input name="email"></div>
+      <div class="form-row"><label>Role</label><select name="role"><option>admin</option><option selected>specialist</option><option>readonly</option></select></div>
+      <button class="btn btn-sm">Save role</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Review rules (rules.yaml)</h2>
+    <table class="table"><tbody>{% for r in rules %}<tr><td><code>{{ r.id }}</code><br><span class="muted">{{ r.title }}</span></td><td><span class="badge">{{ r.category }}</span>{% if not r.enabled %} <span class="badge badge-muted">off</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+<div class="card">
+  <h2>Audit log</h2>
+  <table class="table"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+  {% for a in log %}<tr><td>{{ a.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td><td>{{ a.user }}</td><td><code>{{ a.action }}</code></td><td class="muted">{{ a.entity }} {{ a.detail }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

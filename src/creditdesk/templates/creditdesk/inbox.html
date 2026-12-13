@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% import "creditdesk/_macros.html" as ui with context %}
+{% block title %}Inbox{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head"><div><h1>Inbox</h1><div class="muted">Every outgoing client message waits here for staff approval{% if not provider %}. No messaging provider is connected, so approved messages are logged, not sent{% endif %}.</div></div></div>
+{% if handoffs %}
+<div class="card">
+  <h2>Handed to staff</h2>
+  <table class="table"><thead><tr><th>Client</th><th>Last message</th><th></th></tr></thead><tbody>
+  {% for c in handoffs %}<tr><td><a href="{{ ctx.base_url }}/clients/{{ c.id }}?tab=messages">{{ c.full_name }}</a></td><td>{{ last_in[c.id].body if last_in.get(c.id) else "" }}</td>
+  <td>{% if tool_role != "readonly" %}<form method="post" action="{{ ctx.base_url }}/clients/{{ c.id }}/handoff-done">{{ csrf_input() if csrf_input is defined else "" }}<button class="btn btn-sm">Mark handled</button></form>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+<div class="card">
+  <h2>Awaiting approval ({{ pending|length }})</h2>
+  {% if pending %}<div class="stack">
+  {% for m in pending %}
+    <div class="card">
+      <div class="row"><strong><a href="{{ ctx.base_url }}/clients/{{ m.client_id }}?tab=messages">{{ clients[m.client_id].full_name }}</a></strong><span class="badge badge-muted">{{ m.kind.replace('_', ' ') }}</span><span class="badge badge-muted">{{ m.channel }}</span>{% if m.intent %}<span class="muted">intent: {{ m.intent }}</span>{% endif %}</div>
+      {% if tool_role != "readonly" %}
+      <form method="post" action="{{ ctx.base_url }}/messages/{{ m.id }}/approve" style="margin-top:8px">
+        {{ csrf_input() if csrf_input is defined else "" }}
+        <div class="form-row"><textarea name="body">{{ m.body }}</textarea></div>
+        <div class="row"><button class="btn btn-primary btn-sm">Approve{{ " and send" if provider else "" }}</button>
+        <button class="btn btn-sm" formaction="{{ ctx.base_url }}/messages/{{ m.id }}/discard">Discard</button></div>
+      </form>
+      {% else %}<p>{{ m.body }}</p>{% endif %}
+    </div>
+  {% endfor %}</div>
+  {% else %}<div class="empty">Nothing waiting.</div>{% endif %}
+</div>
+<div class="card">
+  <h2>Recent</h2>
+  {% if recent %}<table class="table"><thead><tr><th>Client</th><th>Message</th><th>Status</th></tr></thead><tbody>
+  {% for m in recent %}<tr><td>{{ clients[m.client_id].full_name }}</td><td>{{ "← " if m.direction == "in" else "→ " }}{{ m.body[:140] }}</td><td>{{ ui.msg_badge(m.status) }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty">No messages yet.</div>{% endif %}
+</div>
+{% endblock %}

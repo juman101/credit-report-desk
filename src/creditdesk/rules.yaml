@@ -1,0 +1,123 @@
+# Deterministic review rules. Each rule names a Python check (creditdesk.rules.CHECKS) and
+# an explanation template. A rule fires only on a concrete, checkable inconsistency in the report
+# itself or on the client's own explicit answer. Plain negative information (late payments,
+# charge-offs, collections, bankruptcies inside their reporting period) never fires a rule.
+#
+# category: inaccurate | incomplete | outdated | duplicate
+# Flags are "may be ..." findings for staff to verify; staff confirm or dismiss every flag.
+version: 1
+rules:
+  - id: duplicate_tradeline
+    check: duplicate_tradeline
+    category: duplicate
+    title: Same account listed more than once by the same bureau
+    explanation: >-
+      {bureau} lists {creditor} account ending {last4} {count} times with the same open date
+      ({date_opened}). One account should appear once per bureau.
+    enabled: true
+
+  - id: closed_balance_over_limit
+    check: closed_balance_over_limit
+    category: inaccurate
+    title: Closed account (not charged off) shows a balance above its credit limit
+    explanation: >-
+      {creditor} account ending {last4} is reported by {bureau} as "{status}" with a balance of
+      {balance} against a credit limit of {credit_limit}. The status is not a charge-off or
+      collection, so a balance above the limit is internally inconsistent and may be inaccurate.
+    enabled: true
+    params:
+      # statuses where a balance above the limit can legitimately happen (fees/interest after default)
+      exempt_status_words: [charge, collection, repossess, foreclos, default]
+
+  - id: paid_status_with_balance
+    check: paid_status_with_balance
+    category: inaccurate
+    title: Account reported as paid or settled but still shows a balance
+    explanation: >-
+      {bureau} reports {creditor} account ending {last4} as "{status}" while also reporting a
+      balance of {balance}. A paid or settled account should not carry a balance.
+    enabled: true
+    params:
+      paid_words: [paid, settled]
+
+  - id: obsolete_negative
+    check: obsolete_negative
+    category: outdated
+    title: Negative item reported past the FCRA 605(a) period
+    explanation: >-
+      {creditor} account ending {last4} ({status}) has a date of first delinquency of {dofd}.
+      Under FCRA section 605(a)(4)/(c) this kind of item may be reported for 7 years starting
+      180 days after the delinquency began, i.e. until about {limit_date}. The report is dated
+      {as_of}, so the item may be obsolete. Check the 605(b) exceptions (large credit/insurance
+      transactions, employment above the salary threshold) before disputing.
+    enabled: true
+    params:
+      years: 7
+      grace_days: 180
+
+  - id: obsolete_public_record
+    check: obsolete_public_record
+    category: outdated
+    title: Public record reported past its FCRA 605(a) period
+    explanation: >-
+      {type} ({reference}) dated {date_filed} is still reported by {bureau}. FCRA section 605(a)
+      allows {years} years for this type of record (until about {limit_date}); the report is
+      dated {as_of}, so the record may be obsolete.
+    enabled: true
+    params:
+      bankruptcy_years: 10
+      other_years: 7
+
+  - id: missing_required_dates
+    check: missing_required_dates
+    category: incomplete
+    title: Required date missing
+    explanation: >-
+      {creditor} account ending {last4} reported by {bureau} is missing: {missing}. Furnishers
+      must report the date of first delinquency for accounts placed for collection or charged off
+      (FCRA 623(a)(5)); without dates the reporting period cannot be checked.
+    enabled: true
+    params:
+      derogatory_words: [collection, charge]
+
+  - id: cross_bureau_status_conflict
+    check: cross_bureau_status_conflict
+    category: inaccurate
+    title: Bureaus report conflicting status for the same account
+    explanation: >-
+      {creditor} account ending {last4} is reported as "{status}" by {bureau} but as
+      "{other_status}" by {other_bureau}. At least one of these cannot be correct; verify with the
+      client's records before disputing the derogatory version.
+    enabled: true
+    params:
+      derogatory_words: [collection, charge, late, repossess, foreclos, default]
+      positive_words: [paid, current, never late, closed]
+
+  - id: double_balance_after_transfer
+    check: double_balance_after_transfer
+    category: duplicate
+    title: Original creditor still shows a balance after transfer to a collector
+    explanation: >-
+      {creditor} account ending {last4} is "{status}" with a balance of {balance}, while
+      {collector} reports the same debt (original creditor {creditor}) with a balance of
+      {collector_balance} at {bureau}. A transferred or sold account should show a zero balance,
+      otherwise the debt is counted twice.
+    enabled: true
+
+  - id: unrecognized_inquiry
+    check: unrecognized_inquiry
+    category: inaccurate
+    title: Hard inquiry the client says they did not authorise
+    explanation: >-
+      {bureau} shows a hard inquiry by {creditor} on {date}. The client answered that they did not
+      apply for credit with this company. Staff should confirm the answer with the client before
+      disputing.
+    enabled: true
+
+  - id: personal_info_disputed
+    check: personal_info_disputed
+    category: inaccurate
+    title: Personal information the client says is not theirs
+    explanation: >-
+      {bureaus} report "{value}" as {type}. The client answered that this is not theirs.
+    enabled: true

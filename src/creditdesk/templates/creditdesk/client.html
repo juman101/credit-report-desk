@@ -1,0 +1,161 @@
+{% extends "layout.html" %}
+{% import "creditdesk/_macros.html" as ui with context %}
+{% block title %}{{ c.full_name }}{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head">
+  <div><h1>{{ c.full_name }}</h1>
+  <div class="muted">{{ STAGE_LABELS.get(c.stage, c.stage) }} · prefers {{ c.preferred_channel }}{% if c.opted_out %} · <span class="badge badge-muted">opted out of messages</span>{% endif %}</div></div>
+  <a class="btn" href="{{ ctx.base_url }}/clients">All clients</a>
+</div>
+<div class="tabs">
+  {% for key, label in [("report", "Report & flags"), ("complaints", "Complaints"), ("messages", "Messages"), ("documents", "Documents")] %}
+  <a class="tab {{ 'tab-active' if tab == key else '' }}" href="{{ ctx.base_url }}/clients/{{ c.id }}?tab={{ key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if tab == "report" %}
+  {% if rep %}
+  <div class="card">
+    <div class="row"><h2>Report {{ rep.report_id_text or "(no id)" }}</h2><span class="muted">dated {{ rep.report_date or "unknown" }} · {{ rep.pages }} page(s)</span></div>
+    <p>{{ rep.summary }} <span class="badge badge-muted">{{ rep.summary_source }}</span></p>
+    {% for w in rep.parse_warnings %}<div class="alert alert-warn">{{ w }}</div>{% endfor %}
+  </div>
+  <div class="card">
+    <h2>Flags ({{ flags|length }})</h2>
+    {% if flags %}
+    <table class="table"><thead><tr><th>Finding</th><th>Category</th><th>Evidence</th><th>Status</th></tr></thead><tbody>
+    {% for f in flags %}
+      <tr><td><a href="{{ ctx.base_url }}/flags/{{ f.id }}">{{ f.title }}</a>{% if narrs.get(f.id) %} <span class="badge {{ 'badge-ok' if narrs[f.id].status == 'approved' else 'badge-muted' }}">narrative {{ narrs[f.id].status }}</span>{% endif %}</td>
+      <td>{{ ui.cat_badge(f.category) }}</td>
+      <td class="muted">{% for e in f.evidence[:2] %}p.{{ e.page }}: {{ e.text }}<br>{% endfor %}{% if f.evidence|length > 2 %}+{{ f.evidence|length - 2 }} more{% endif %}</td>
+      <td>{{ ui.flag_badge(f.status) }}</td></tr>
+    {% endfor %}</tbody></table>
+    {% else %}<div class="empty">No possible issues found. Accurate negative items are not flagged.</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Parsed items</h2>
+    <p class="muted">For inquiries and personal information the rules use the client's own answer. Ask the client; do not guess.</p>
+    <table class="table"><thead><tr><th>Item</th><th>Bureau</th><th>Details</th><th>Client answer</th></tr></thead><tbody>
+    {% for it in items %}
+      <tr>
+        <td><strong>{{ it.kind.replace('_', ' ') }}</strong><br>{{ it.label }}{% if flags_by_item.get(it.id) %}<br>{% for f in flags_by_item[it.id] %}<span class="badge badge-warn">{{ f.rule_id }}</span> {% endfor %}{% endif %}</td>
+        <td>{{ it.bureau }}</td>
+        <td class="muted">{% if it.kind == "tradeline" %}{{ it.fields.status }} · bal {{ it.fields.balance|money }} · limit {{ it.fields.credit_limit|money }} · opened {{ it.fields.date_opened or "—" }} · DOFD {{ it.fields.dofd or "—" }}
+          {% elif it.kind == "public_record" %}{{ it.fields.status }} · filed {{ it.fields.date_filed }} · {{ it.fields.reference }}
+          {% elif it.kind == "inquiry" %}{{ it.fields.type }} inquiry · {{ it.fields.date }}{% endif %} · p.{{ it.page }}</td>
+        <td>{% if it.kind in ("inquiry", "personal_info") %}
+          {% if tool_role != "readonly" %}
+          <form method="post" action="{{ ctx.base_url }}/items/{{ it.id }}/answer" class="row">
+            {{ csrf_input() if csrf_input is defined else "" }}
+            <select name="answer"><option value="" {{ 'selected' if not it.client_answer }}>not asked</option><option value="recognized" {{ 'selected' if it.client_answer == 'recognized' }}>client recognises</option><option value="not_mine" {{ 'selected' if it.client_answer == 'not_mine' }}>client says not theirs</option></select>
+            <button class="btn btn-sm">Save</button>
+          </form>{% else %}{{ it.client_answer or "not asked" }}{% endif %}
+        {% endif %}</td>
+      </tr>
+    {% endfor %}</tbody></table>
+  </div>
+  {% else %}<div class="card empty">No report uploaded yet.</div>{% endif %}
+  {% if tool_role != "readonly" %}
+  <div class="card">
+    <h2>Upload a credit report (PDF with text layer)</h2>
+    <p class="muted">The file is encrypted before it is stored. Scanned images without a text layer are not supported (OCR is out of scope).</p>
+    <form method="post" enctype="multipart/form-data" action="{{ ctx.base_url }}/clients/{{ c.id }}/reports" class="row">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <input type="file" name="file" accept="application/pdf" required>
+      <button class="btn btn-primary">Upload and analyse</button>
+    </form>
+  </div>
+  {% endif %}
+
+{% elif tab == "complaints" %}
+  <div class="card">
+    <h2>Complaints</h2>
+    {% if complaints %}
+    <table class="table"><thead><tr><th>Company</th><th>Status</th><th>CFPB ID</th><th>Response due</th></tr></thead><tbody>
+    {% for comp in complaints %}<tr><td><a href="{{ ctx.base_url }}/complaints/{{ comp.id }}">{{ comp.company }}</a></td><td>{{ ui.complaint_badge(comp.status) }}</td><td>{{ comp.cfpb_complaint_id or "—" }}</td><td>{{ comp.response_due or "—" }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="empty">No complaints yet.</div>{% endif %}
+  </div>
+  {% set ready = [] %}{% for f in flags if f.status == "confirmed" and narrs.get(f.id) and narrs[f.id].status == "approved" %}{% set _ = ready.append(f) %}{% endfor %}
+  {% if tool_role != "readonly" %}
+  <div class="card">
+    <h2>New complaint</h2>
+    {% if ready %}
+    <form method="post" action="{{ ctx.base_url }}/clients/{{ c.id }}/complaints">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="form-row"><label>Company the complaint is about</label><input name="company" required placeholder="Creditor, collector or bureau"></div>
+      <div class="form-row"><label>Items (confirmed flags with approved narratives)</label>
+      {% for f in ready %}<label class="row"><input type="checkbox" name="flag_ids" value="{{ f.id }}" style="width:auto;min-height:0"> {{ f.title }} <span class="muted">({{ f.explanation[:70] }}…)</span></label>{% endfor %}</div>
+      <button class="btn btn-primary">Create complaint</button>
+    </form>
+    {% else %}<div class="empty">Confirm flags and approve their narratives first.</div>{% endif %}
+  </div>
+  {% endif %}
+
+{% elif tab == "messages" %}
+  <div class="grid-2">
+  <div class="card">
+    <h2>Conversation</h2>
+    {% if msgs %}<div class="chat">
+    {% for m in msgs %}<div class="msg {{ 'msg-me' if m.direction == 'out' else '' }}">{{ m.body }}<div class="muted">{{ m.channel }} · {{ m.kind.replace('_', ' ') }}{% if m.intent %} · intent {{ m.intent }}{% endif %} · {{ ui.msg_badge(m.status) }}</div></div>{% endfor %}
+    </div>{% else %}<div class="empty">No messages yet.</div>{% endif %}
+  </div>
+  {% if tool_role != "readonly" %}
+  <div class="stack">
+    <div class="card">
+      <h3>Stage</h3>
+      <form method="post" action="{{ ctx.base_url }}/clients/{{ c.id }}/stage" class="row">
+        {{ csrf_input() if csrf_input is defined else "" }}
+        <select name="stage">{% for k, l in stages %}<option value="{{ k }}" {{ 'selected' if c.stage == k }}>{{ l }}</option>{% endfor %}</select>
+        <button class="btn btn-sm">Set stage</button>
+      </form>
+      <p class="muted">Changing the stage queues the matching status update for approval.</p>
+    </div>
+    <div class="card">
+      <h3>Write to client</h3>
+      <form method="post" action="{{ ctx.base_url }}/clients/{{ c.id }}/messages">
+        {{ csrf_input() if csrf_input is defined else "" }}
+        <div class="form-row"><textarea name="body" required></textarea></div>
+        <button class="btn btn-sm">Queue for approval</button>
+      </form>
+      <form method="post" action="{{ ctx.base_url }}/clients/{{ c.id }}/request-docs" style="margin-top:8px">
+        {{ csrf_input() if csrf_input is defined else "" }}
+        <button class="btn btn-sm">Request missing documents</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Log an inbound message</h3>
+      <p class="muted">For messages received outside the integration (or to try the bot). Inbound SMS/email arrive automatically through the webhook when GoHighLevel is connected.</p>
+      <form method="post" action="{{ ctx.base_url }}/clients/{{ c.id }}/inbound">
+        {{ csrf_input() if csrf_input is defined else "" }}
+        <div class="form-row"><textarea name="body" required placeholder="e.g. How long does this take?"></textarea></div>
+        <button class="btn btn-sm">Log and draft reply</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+  </div>
+
+{% elif tab == "documents" %}
+  <div class="card">
+    <h2>Documents (encrypted at rest)</h2>
+    {% if missing %}<div class="alert alert-warn">Missing: {% for m in missing %}{{ REQUIRED_DOCS[m] }}{{ "; " if not loop.last }}{% endfor %}</div>{% endif %}
+    {% if docs %}
+    <table class="table"><thead><tr><th>File</th><th>Type</th><th>Size</th><th>Added</th></tr></thead><tbody>
+    {% for d in docs %}<tr><td>{% if d.content and tool_role != "readonly" %}<a href="{{ ctx.base_url }}/documents/{{ d.id }}/download">{{ d.filename }}</a>{% else %}{{ d.filename }}{% endif %}{% if not d.content %} <span class="badge badge-muted">not retained</span>{% endif %}</td><td>{{ d.kind.replace('_', ' ') }}</td><td>{{ (d.size / 1024)|round(1) }} KB</td><td>{{ d.created_at.strftime('%Y-%m-%d') }} · {{ d.uploaded_by }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="empty">No documents.</div>{% endif %}
+  </div>
+  {% if tool_role != "readonly" %}
+  <div class="card">
+    <h2>Add document</h2>
+    <form method="post" enctype="multipart/form-data" action="{{ ctx.base_url }}/clients/{{ c.id }}/documents">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="grid-2">
+        <div class="form-row"><label>Type</label><select name="kind">{% for k in doc_kinds if k != "credit_report" %}<option value="{{ k }}">{{ k.replace('_', ' ') }}</option>{% endfor %}</select></div>
+        <div class="form-row"><label>File</label><input type="file" name="file" required></div>
+      </div>
+      <button class="btn btn-primary">Upload (encrypted)</button>
+    </form>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

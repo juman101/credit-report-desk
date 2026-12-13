@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% import "creditdesk/_macros.html" as ui with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head">
+  <div><h1>Credit Desk</h1><div class="muted">Evidence-based report review, complaint preparation for manual filing, deadlines and client updates.</div></div>
+  <a class="btn btn-primary" href="{{ ctx.base_url }}/clients">Clients</a>
+</div>
+<div class="grid-3">
+  <div class="kpi"><div class="kpi-value">{{ stats.open_flags }}</div><div class="kpi-label">Flags waiting for staff review</div></div>
+  <div class="kpi"><div class="kpi-value">{{ stats.drafts }}</div><div class="kpi-label">Narratives in draft (need approval)</div></div>
+  <div class="kpi"><div class="kpi-value">{{ stats.pending_messages }}</div><div class="kpi-label">Client messages awaiting approval</div></div>
+  <div class="kpi"><div class="kpi-value">{{ stats.awaiting_response }}</div><div class="kpi-label">Complaints awaiting company response</div></div>
+  <div class="kpi"><div class="kpi-value">{{ stats.overdue }}</div><div class="kpi-label">Responses past the 15-day window</div></div>
+  <div class="kpi"><div class="kpi-value">{{ stats.handoffs }}</div><div class="kpi-label">Conversations handed to staff</div></div>
+</div>
+<div class="grid-2" style="margin-top:14px">
+  <div class="card">
+    <h2>Response deadlines</h2>
+    {% if due %}
+    <table class="table"><thead><tr><th>Client</th><th>Company</th><th>CFPB ID</th><th>Response due</th></tr></thead><tbody>
+    {% for c in due %}
+      <tr><td><a href="{{ ctx.base_url }}/complaints/{{ c.id }}">{{ clients[c.client_id].full_name }}</a></td><td>{{ c.company }}</td><td>{{ c.cfpb_complaint_id }}</td>
+      <td>{{ c.response_due }} {% if c.response_due and c.response_due < today %}<span class="badge badge-bad">overdue</span>{% else %}<span class="badge badge-muted">{{ (c.response_due - today).days }} days left</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table>
+    {% else %}<div class="empty">No submitted complaints.</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Alerts</h2>
+    {% if alerts %}
+    <div class="stack">{% for a in alerts %}<div class="alert {{ 'alert-warn' if a.level == 'warn' else '' }}"><strong>{{ a.source }}</strong> · {{ a.message }}<div class="muted">{{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</div></div>{% endfor %}</div>
+    {% else %}<div class="empty">No open alerts.</div>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <h2>How this tool stays compliant</h2>
+  <ul class="muted">
+    <li>Rules flag only concrete inconsistencies, legal reporting-period limits or the client's own answers, always with page and text evidence. Accurate negative items inside their reporting period are never flagged.</li>
+    <li>Every flag is confirmed or dismissed by staff. Narratives exist only for confirmed flags, use the client's own statement and must be approved by staff; near-identical narratives across clients are blocked until rewritten or explicitly acknowledged.</li>
+    <li>Complaint packages are downloaded and submitted <strong>by staff, by hand</strong> on the CFPB portal. No automated submission, no CAPTCHA or identity-check workarounds.</li>
+    <li>Client messages wait for staff approval{% if not llm_on %}; drafts are rule-based (no AI configured){% endif %}.</li>
+  </ul>
+</div>
+{% endblock %}

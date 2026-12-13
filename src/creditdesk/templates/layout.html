@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+<link rel="stylesheet" href="{{ ctx.base_url }}/static/ui.css">
+<style>
+  /* standalone shell only; inside Tooldesk the platform layout replaces this file */
+  .sa-top{background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+  .sa-top strong{margin-right:8px}.sa-top nav{display:flex;gap:4px;flex-wrap:wrap}
+  .sa-top nav a{padding:6px 10px;border-radius:8px;color:var(--text)}.sa-top nav a:hover{background:var(--bg);text-decoration:none}
+  .sa-main{max-width:1180px;margin:0 auto;padding:18px 14px 40px}
+  .sa-demo{background:var(--warn-bg);color:var(--warn);font-size:12px;text-align:center;padding:4px}
+</style>
+</head>
+<body>
+<div class="sa-demo">Standalone demo · all people, creditors and reports are fictional and synthetic · user: {{ ctx.user_email }} ({{ tool_role }})</div>
+<header class="sa-top">
+  <strong>⚖️ {{ app_name }}</strong>
+  <nav>{% for label, href in nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</nav>
+</header>
+<main class="sa-main">{% block content %}{% endblock %}</main>
+</body>
+</html>

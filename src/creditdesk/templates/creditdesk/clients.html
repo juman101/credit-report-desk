@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+{% block title %}Clients{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head"><h1>Clients</h1></div>
+<div class="card">
+{% if clients %}
+<table class="table"><thead><tr><th>Name</th><th>Stage</th><th>Flags</th><th>Channel</th></tr></thead><tbody>
+{% for c in clients %}{% set n = counts.get(c.id, {"open": 0, "confirmed": 0, "dismissed": 0}) %}
+<tr>
+  <td><a href="{{ ctx.base_url }}/clients/{{ c.id }}">{{ c.full_name }}</a>{% if c.handoff %} <span class="badge badge-warn">needs staff reply</span>{% endif %}{% if c.opted_out %} <span class="badge badge-muted">opted out</span>{% endif %}</td>
+  <td>{{ STAGE_LABELS.get(c.stage, c.stage) }}</td>
+  <td><span class="badge badge-warn">{{ n.open }} to review</span> <span class="badge badge-bad">{{ n.confirmed }} confirmed</span> <span class="badge badge-muted">{{ n.dismissed }} dismissed</span></td>
+  <td>{{ c.preferred_channel }}</td>
+</tr>{% endfor %}
+</tbody></table>
+{% else %}<div class="empty">No clients yet.</div>{% endif %}
+</div>
+{% if tool_role != "readonly" %}
+<div class="card">
+  <h2>New client</h2>
+  <form method="post" action="{{ ctx.base_url }}/clients">
+    {{ csrf_input() if csrf_input is defined else "" }}
+    <div class="grid-2">
+      <div class="form-row"><label>Full name</label><input name="full_name" required></div>
+      <div class="form-row"><label>Preferred channel</label><select name="channel"><option value="email">Email</option><option value="sms">SMS</option></select></div>
+      <div class="form-row"><label>Email</label><input name="email" type="email"></div>
+      <div class="form-row"><label>Phone</label><input name="phone"></div>
+    </div>
+    <button class="btn btn-primary">Create client</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

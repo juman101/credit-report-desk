@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% import "creditdesk/_macros.html" as ui with context %}
+{% block title %}Flag{% endblock %}
+{% block content %}{% include "creditdesk/_flash.html" %}
+<div class="page-head">
+  <div><h1>{{ f.title }}</h1><div class="muted"><a href="{{ ctx.base_url }}/clients/{{ c.id }}">{{ c.full_name }}</a> · rule <code>{{ f.rule_id }}</code> · {{ ui.cat_badge(f.category) }} {{ ui.flag_badge(f.status) }}</div></div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>Finding</h2>
+    <p>{{ f.explanation }}</p>
+    <h3>Evidence from the report</h3>
+    <table class="table"><thead><tr><th>Page</th><th>Text</th></tr></thead><tbody>
+    {% for e in f.evidence %}<tr><td>{{ e.page }}</td><td><code>{{ e.text }}</code></td></tr>{% endfor %}
+    </tbody></table>
+    <p class="muted">This is a possible issue for staff to verify, not a conclusion. If the client's records show the item is accurate, dismiss it; accurate items are never disputed.</p>
+  </div>
+  <div class="card">
+    <h2>Staff review</h2>
+    {% if f.reviewed_by %}<p class="muted">Last reviewed by {{ f.reviewed_by }} on {{ f.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</p>{% endif %}
+    {% if tool_role != "readonly" %}
+    <form method="post" action="{{ ctx.base_url }}/flags/{{ f.id }}/review">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="form-row"><label>What did you verify? (required to confirm)</label><textarea name="note" placeholder="Documents seen, what the client told you">{{ f.review_note }}</textarea></div>
+      <div class="form-row"><label>Client's own statement (their words)</label><textarea name="statement" placeholder="What the client says is wrong and what records they have">{{ f.client_statement }}</textarea></div>
+      <div class="row">
+        <button class="btn btn-primary" name="decision" value="confirmed">Confirm for dispute</button>
+        <button class="btn" name="decision" value="dismissed">Dismiss: item is accurate</button>
+        {% if f.status != "open" %}<button class="btn btn-sm" name="decision" value="open">Reopen</button>{% endif %}
+      </div>
+    </form>
+    {% else %}<p>{{ f.review_note or "Not reviewed yet." }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="page-head"><h2>Complaint narrative</h2>
+  {% if f.status == "confirmed" and tool_role != "readonly" %}
+  <form method="post" action="{{ ctx.base_url }}/flags/{{ f.id }}/narrative">{{ csrf_input() if csrf_input is defined else "" }}<button class="btn btn-sm">{{ "Re-draft" if n else "Draft narrative" }}</button></form>
+  {% endif %}</div>
+  {% if not n %}
+    <div class="empty">{% if f.status == "confirmed" %}No draft yet.{% else %}Narratives can only be drafted for flags confirmed by staff.{% endif %}</div>
+  {% else %}
+    <div class="row"><span class="badge {{ 'badge-ok' if n.status == 'approved' else 'badge-warn' }}">{{ n.status }}</span>
+      <span class="badge badge-muted">{{ n.source }}{% if n.source == "rule-based" %} draft{% endif %}</span>
+      {% if n.approved_by %}<span class="muted">approved by {{ n.approved_by }}</span>{% endif %}</div>
+    {% if n.similarity >= warn_at %}
+      <div class="alert alert-warn" style="margin-top:10px"><strong>Template warning:</strong> this text is {{ n.similarity|pct }} similar to the narrative for
+      {% if similar_client %}another client ({{ similar_client.full_name }}){% else %}another client{% endif %}. Complaints should describe each client's own experience in their own words. Rewrite it with the client, or confirm below that it reflects this client's facts.</div>
+    {% elif n.similarity > 0 %}<p class="muted">Closest other-client narrative: {{ n.similarity|pct }} similar.</p>{% endif %}
+    {% if tool_role != "readonly" %}
+    <form method="post" action="{{ ctx.base_url }}/narratives/{{ n.id }}/edit">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      <div class="form-row"><textarea name="text" rows="8" style="min-height:170px">{{ n.text }}</textarea></div>
+      <button class="btn btn-sm">Save edits</button> <span class="muted">Saving returns the narrative to draft.</span>
+    </form>
+    {% if n.status != "approved" %}
+    <form method="post" action="{{ ctx.base_url }}/narratives/{{ n.id }}/approve" style="margin-top:10px">
+      {{ csrf_input() if csrf_input is defined else "" }}
+      {% if n.similarity >= warn_at %}<label class="row"><input type="checkbox" name="ack" value="1" style="width:auto;min-height:0"> I reviewed the similarity warning; this narrative reflects this client's own facts and statement.</label>{% endif %}
+      <button class="btn btn-primary">Approve narrative</button>
+    </form>
+    {% endif %}
+    {% else %}<p>{{ n.text }}</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}
